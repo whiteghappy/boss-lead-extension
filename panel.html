@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潜客线索采集面板</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <div class="brand-name">潜客线索采集</div>
+        <div class="brand-sub">在 Boss 直聘正常浏览，岗位与在招数量会自动记录在这里</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="open-boss" type="button">打开 Boss 直聘</button>
+      <button class="btn ghost" id="refresh" type="button">刷新</button>
+      <button class="btn ghost" id="export-unknown" type="button">导出未命中岗位</button>
+      <button class="btn ghost" id="export-diagnostics" type="button">导出诊断</button>
+      <label class="export-known" title="默认只导出新公司；勾选后连历史库里的公司一起导出">
+        <input type="checkbox" id="export-include-known"> 包含已存在
+      </label>
+      <button class="btn ghost" id="export-csv" type="button">导出 CSV</button>
+      <button class="btn primary" id="export-xlsx" type="button">导出 Excel</button>
+      <button class="btn ghost" id="export" type="button">导出 JSON</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>已采集的招聘线索</h1>
+    <p>扩展只读取你浏览器里页面本来就会发出的招聘数据，不登录、不额外请求、不上传服务器。采集结果可导出为 Excel / CSV / JSON，按公司规模、在招岗位数和岗位结构自行筛选打分。</p>
+  </section>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="known" id="known">
+    <div class="known-head">
+      <div>
+        <h2>历史公司库（跨天查重）</h2>
+        <p class="muted">导入插件之前导出的 Excel / CSV（可多选、可分批导入，也可一次导入几天的汇总表）。批量抓取会跳过已知公司，列表里标记「已存在」，导出默认只导出新公司。</p>
+      </div>
+      <div class="known-actions">
+        <button class="btn primary" id="known-import" type="button">导入历史公司</button>
+        <input type="file" id="known-file" accept=".xlsx,.csv,text/csv" multiple hidden>
+        <button class="btn ghost" id="known-clear" type="button">清空已知库</button>
+      </div>
+    </div>
+    <div class="known-body">
+      <div class="known-meta" id="known-meta">已知库：0 家</div>
+    </div>
+  </section>
+
+  <section class="batch" id="batch">
+    <div class="batch-head">
+      <div>
+        <h2>批量抓取公司详情</h2>
+        <p class="muted">自动在后台标签页打开公司招聘页，单页采集公司名、规模、在招岗位数和全部岗位名称。每打开一个页面会随机停留 3–30 秒再采集（每次都是区间内均匀随机，不是固定秒数），一家公司通常需要 1–2 个页面。批量期间请保持本面板打开。</p>
+      </div>
+      <div class="batch-actions">
+        <label class="batch-quota">
+          每日上限
+          <input type="number" id="batch-quota" min="1" max="300" step="1" value="60">
+          家
+        </label>
+        <label class="batch-parallel">
+          <input type="checkbox" id="batch-parallel"> 双标签并行
+          <span class="risk">（显著提高风控风险）</span>
+        </label>
+        <button class="btn primary" id="batch-start" type="button">开始批量抓取</button>
+        <button class="btn ghost" id="batch-pause" type="button" hidden>暂停</button>
+        <button class="btn ghost" id="batch-resume" type="button" hidden>继续</button>
+        <button class="btn danger" id="batch-stop" type="button" hidden>停止</button>
+      </div>
+    </div>
+    <div class="batch-body">
+      <div class="batch-line">
+        <b id="batch-status">未开始</b>
+        <span class="muted" id="batch-current"></span>
+      </div>
+      <div class="batch-bar"><span id="batch-bar-fill"></span></div>
+      <div class="batch-counts" id="batch-counts"></div>
+      <div class="batch-meta" id="batch-meta"></div>
+      <div class="batch-failures" id="batch-failures"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="titles">
+        <h2>公司列表</h2>
+        <span class="muted" id="table-meta">—</span>
+      </div>
+      <div class="tools">
+        <input type="text" id="search" placeholder="搜公司 / 行业 / 城市 / 岗位">
+        <button class="btn ghost" id="clear" type="button">清空采集</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="table-wrap"></div>
+  </section>
+
+  <section class="flow">
+    <div class="step"><b>1</b><span>登录 Boss，搜索 AI 相关岗位，正常翻页、点开公司页</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2</b><span>右上角扩展徽标数字增长，说明正在采集</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3</b><span>点「导出 JSON」</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4</b><span>导出后用 Excel / CSV 自行筛选分析</span></div>
+  </section>
+
+  <footer>
+    数据只保存在本机浏览器（chrome.storage.local），扩展仅在 zhipin.com 生效。<br>
+    若徽标长期为 0，请确认已登录 Boss、当前是岗位搜索页，并刷新页面后重试。
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="xlsx-reader.js"></script>
+<script src="known.js"></script>
+<script src="pace.js"></script>
+<script src="batch.js"></script>
+<script src="scoring.js"></script>
+<script src="xlsx-writer.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

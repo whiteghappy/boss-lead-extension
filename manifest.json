@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "潜客线索采集 · Boss 直聘",
+  "version": "1.2.0",
+  "description": "在 Boss 直聘页面自动记录招聘岗位与公司在招数量：岗位数只取公司详情页「在招职位」总数，公司名只取公司页标题/接口公司字段，并按公司ID 去重。",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["*://*.zhipin.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "潜客线索采集（点击查看已采集数据）"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.zhipin.com/*"],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["*://*.zhipin.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
